@@ -3,9 +3,12 @@ from the single source of truth in prompts/*.md and the model tiers in qe_config
 import json
 from pathlib import Path
 
+
 from .router import TIERS
 
-ROUTED = {"dom", "automation", "healer"}   # these get light/standard/heavy variants
+
+ROUTED = {"dom", "automation", "healer"} # these get light/standard/heavy variants
+
 
 ROLES = {
     "orchestrator": {"desc": "Entry point: automates a Jira issue end-to-end by running the qe_agent pipeline and showing results.",
@@ -19,7 +22,7 @@ ROLES = {
     "automation": {"desc": "Writes Cucumber feature files, Java step definitions and page objects that follow the framework.",
                    "kiro_tools": ["read", "write", "grep", "glob"], "kiro_allowed": ["read", "write", "grep", "glob"]},
     "healer": {"desc": "Analyses failed test runs and applies minimal fixes to generated test code.",
-               "kiro_tools": ["read", "write", "grep", "glob"], "kiro_allowed": ["read", "write", "grep", "glob"]},
+               "kiro_tools": ["read", "write", "grep", "glob", "@playwright"], "kiro_allowed": ["read", "write", "grep", "glob", "@playwright"]},
     "reporter": {"desc": "Summarises a QE run into a report, a Jira comment draft and a PR description.",
                  "kiro_tools": ["read", "write"], "kiro_allowed": ["read", "write"]},
     "publisher": {"desc": "Posts the approved QE result comment to the Jira issue via Atlassian MCP.",
@@ -27,8 +30,10 @@ ROLES = {
 }
 
 
+
 def agent_name(role, tier):
     return f"qe-{role}-{tier}" if role in ROUTED else f"qe-{role}"
+
 
 
 def _variants(cfg, role):
@@ -36,6 +41,7 @@ def _variants(cfg, role):
         return [(t, agent_name(role, t)) for t in TIERS]
     tier = cfg["fixed_tiers"].get(role, "light")
     return [(tier, agent_name(role, tier))]
+
 
 
 def generate(cfg, out_root, prompts_dir):

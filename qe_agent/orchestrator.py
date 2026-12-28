@@ -3,6 +3,7 @@ import json
 import sys
 import time
 
+
 from . import console as c
 from . import gitops
 from .agentgen import ROUTED, agent_name
@@ -14,8 +15,10 @@ from .runner import run_tests
 from .validator import ArtifactError, load_json, safe_repo_path, validate
 
 
+
 class StageFailed(Exception):
     pass
+
 
 
 STAGE_OUTPUT = {
@@ -29,8 +32,10 @@ STAGE_OUTPUT = {
 }
 
 
+
 def _now():
     return time.strftime("%Y-%m-%d %H:%M:%S")
+
 
 
 class Pipeline:
@@ -41,9 +46,12 @@ class Pipeline:
         self.logs.mkdir(parents=True, exist_ok=True)
         self.record_path = self.art / "run.json"
         self.record = json.loads(self.record_path.read_text(encoding="utf-8")) if self.record_path.exists() else {}
+        self.headless = True  # NEW: default until run() chooses a browser mode
+
 
     def save(self):
         self.record_path.write_text(json.dumps(self.record, indent=2), encoding="utf-8")
+
 
     def message(self, role, output):
         cfg = self.cfg
@@ -56,6 +64,7 @@ class Pipeline:
             "Follow your agent instructions and AGENTS.md. Write OUTPUT_FILE as valid JSON. "
             "Reply with one line: DONE or FAILED and the reason"])
 
+
     def stage(self, role, tier):
         fname, schema = STAGE_OUTPUT[role]
         out = (self.cfg.artifacts() / "_framework" / fname) if role == "framework" else self.art / fname
@@ -67,7 +76,7 @@ class Pipeline:
             ctx = {"role": role, "issue": self.issue, "output": out, "art": self.art,
                    "message": self.message(role, out)}
             log = self.logs / f"{role}-{current}-try{tries}.log"
-            c.info(f"      -> {agent_name(role, current)} [{current}]")
+            c.info(f" -> {agent_name(role, current)} [{current}]")
             meta = self.provider.run(role, current, ctx, log, self.cfg["stage_timeout_sec"])
             entry = {"stage": role, "tier": current, "agent": meta["agent"], "seconds": meta["seconds"],
                      "exit_code": meta["exit_code"], "log": str(log)}
@@ -84,17 +93,31 @@ class Pipeline:
                 c.warn(f"{role} output rejected: {e}")
                 nxt = escalate(current) if role in ROUTED else None
                 if nxt:
-                    c.info(f"      escalating {role} to {nxt} tier")
+                    c.info(f" escalating {role} to {nxt} tier")
                     current = nxt
                     continue
                 if role not in ROUTED and not retried:
                     retried = True
-                    c.info(f"      retrying {role} once")
+                    c.info(f" retrying {role} once")
                     continue
                 raise StageFailed(f"{role} failed after {tries} attempt(s): {e} (log: {log})")
 
+
+    def _choose_headless(self, browser_mode):  # NEW
+        """Flag wins; otherwise ask in an interactive terminal; otherwise use the config default."""
+        if browser_mode in ("headed", "headless"):
+            return browser_mode == "headless"
+        default = self.cfg.get("browser_mode_default", "headless")
+        if not sys.stdin or not sys.stdin.isatty():
+            return default != "headed"
+        ans = input(f"Run browser headed or headless? [{default}]: ").strip().lower()
+        if not ans:
+            return default != "headed"
+        return ans not in ("headed", "h", "visible")
+
+
     def _tests(self, attempt):
-        res = run_tests(self.cfg, self.issue, attempt, self.logs)
+        res = run_tests(self.cfg, self.issue, attempt, self.logs, headless=self.headless)  # CHANGED
         self.record.setdefault("tests", []).append({k: v for k, v in res.items() if k != "tail"})
         self.save()
         (self.art / "test-results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
@@ -102,7 +125,8 @@ class Pipeline:
         (c.ok if res["passed"] else c.warn)(msg + (f" ({res['note']})" if res["note"] else ""))
         return res
 
-    def run(self, forced_tier=None, publish_mode="ask", generate_only=False):
+
+    def run(self, forced_tier=None, publish_mode="ask", generate_only=False, browser_mode=None):  # CHANGED
         cfg, t0 = self.cfg, time.time()
         self.record = {"issue": self.issue, "provider": self.provider.name, "started": _now(),
                        "status": "running", "stages": [], "tests": [],
@@ -111,11 +135,12 @@ class Pipeline:
                       "generated_files.json"):
             (self.art / stale).unlink(missing_ok=True)
         self.save()
-        c.info(f"QE AUTOMATION SYSTEM  |  issue {self.issue}  |  provider {self.provider.name}")
+        c.info(f"QE AUTOMATION SYSTEM | issue {self.issue} | provider {self.provider.name}")
         try:
             c.step(1, 7, "Requirement agent (Jira)")
             req = self.stage("requirement", cfg["fixed_tiers"]["requirement"])
             c.ok(f"{len(req['test_scenarios'])} scenario(s), {len(req['acceptance_criteria'])} acceptance criteria")
+
 
             c.step(2, 7, "Framework analysis")
             index = build_index(cfg)
@@ -126,6 +151,7 @@ class Pipeline:
                     c.ok("framework notes reused from cache")
                 else:
                     self.stage("framework", cfg["fixed_tiers"]["framework"])
+
 
             c.step(3, 7, "Complexity routing")
             total, details = score(req, index)
@@ -139,19 +165,26 @@ class Pipeline:
                 if branch:
                     c.ok(f"framework repo on branch {branch}")
 
+
             c.step(4, 7, "DOM / locator agent")
             loc = self.stage("dom", tier)
             c.ok(f"{sum(len(p['elements']) for p in loc['pages'])} locator(s) on {len(loc['pages'])} page(s)")
+
 
             c.step(5, 7, "Automation development agent")
             gen = self.stage("automation", tier)
             for f in gen["files"]:
                 c.ok(f"wrote {f}")
 
+
             if generate_only:
                 self.record.update(status="generated", changed_paths=gen["files"])
             else:
                 c.step(6, 7, "Run tests (+ healing)")
+                self.headless = self._choose_headless(browser_mode)  # NEW
+                self.record["browser_mode"] = "headless" if self.headless else "headed"  # NEW
+                self.save()  # NEW
+                c.ok(f"browser mode: {self.record['browser_mode']}")  # NEW
                 attempt = 1
                 res = self._tests(attempt)
                 heal_tier = max_tier(tier, cfg["fixed_tiers"]["healer_min"])
@@ -161,6 +194,7 @@ class Pipeline:
                     attempt += 1
                     res = self._tests(attempt)
                     heal_tier = escalate(heal_tier) or heal_tier
+
 
                 c.step(7, 7, "Reporter agent")
                 self.stage("reporter", cfg["fixed_tiers"]["reporter"])
@@ -174,13 +208,14 @@ class Pipeline:
             self.save()
             report = write_reports(cfg, self.issue, self.record)
 
+
         c.info("\n" + "=" * 60)
         c.info((self.art / "summary.md").read_text(encoding="utf-8"))
         c.info(f"HTML report: {report}")
         if generate_only:
             c.info("Changed paths:")
             for path in self.record.get("changed_paths", []):
-                c.info(f"  {path}")
+                c.info(f" {path}")
             c.info("Tests: NOT RUN")
             return 0 if self.record["status"] == "generated" else 1
         if self.record["status"] != "passed":
@@ -195,11 +230,13 @@ class Pipeline:
         return publish(cfg, self.issue, self.provider)
 
 
+
 def confirm(question):
     if not sys.stdin or not sys.stdin.isatty():
         c.info("(no interactive terminal - not publishing)")
         return False
     return input(question).strip().lower() in ("y", "yes")
+
 
 
 def publish(cfg, issue, provider, force=False):
@@ -220,6 +257,7 @@ def publish(cfg, issue, provider, force=False):
         c.fail(f"Cannot publish: {e}")
         return 1
 
+
     pipe = Pipeline(cfg, issue, provider)
     result = {"jira": None, "github": None}
     c.step(1, 2, "Post Jira comment (publisher agent)")
@@ -230,6 +268,7 @@ def publish(cfg, issue, provider, force=False):
             "comment posted" if pub["comment_posted"] else f"comment not posted: {pub.get('error', '')}")
     except (StageFailed, ProviderError) as e:
         c.fail(str(e))
+
 
     c.step(2, 2, "Commit, push branch and create PR (Python + git + gh)")
     body = art / "pr-body.md"
