@@ -1,0 +1,41 @@
+{
+  "key": "DEMO-1",
+  "summary": "User can log in to Sample Shop and see the product list",
+  "description": "As a registered customer I want to log in so that I can browse products.",
+  "acceptance_criteria": [
+    "Valid credentials take the user to the Products page",
+    "An invalid password shows the error 'Invalid username or password'",
+    "Submitting an empty username shows 'Username is required'"
+  ],
+  "test_scenarios": [
+    {"name": "Successful login shows products", "type": "positive", "steps": [
+      "Given the user opens the \"Login\" page",
+      "When the user logs in as \"standard_user\" with password \"secret_sauce\"",
+      "Then the \"Products\" page is displayed",
+      "And at least 1 product card is visible"]},
+    {"name": "Invalid password shows an error", "type": "negative", "steps": [
+      "Given the user opens the \"Login\" page",
+      "When the user logs in as \"standard_user\" with password \"wrong_password\"",
+      "Then the error message \"Invalid username or password\" is shown"]},
+    {"name": "Empty username is rejected", "type": "edge", "steps": [
+      "Given the user opens the \"Login\" page",
+      "When the user clicks \"Login\"",
+      "Then the error message \"Username is required\" is shown"]}
+  ],
+  "pages": ["Login", "Products"],
+  "test_data": {"username": "standard_user"},
+  "complexity_hint": "medium",
+  "open_questions": [],
+  "mock_locators": {
+    "Login": [
+      {"name": "usernameInput", "strategy": "data-testid", "value": "username", "playwright": "page.getByTestId(\"username\")", "verified": true},
+      {"name": "passwordInput", "strategy": "data-testid", "value": "password", "playwright": "page.getByTestId(\"password\")", "verified": true},
+      {"name": "loginButton", "strategy": "role", "value": "button[name='Login']", "playwright": "page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(\"Login\"))", "verified": true},
+      {"name": "errorMessage", "strategy": "data-testid", "value": "error", "playwright": "page.getByTestId(\"error\")", "verified": true}
+    ],
+    "Products": [
+      {"name": "title", "strategy": "role", "value": "heading[name='Products']", "playwright": "page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(\"Products\"))", "verified": true},
+      {"name": "productCard", "strategy": "data-testid", "value": "product-card", "playwright": "page.getByTestId(\"product-card\")", "verified": true}
+    ]
+  }
+}

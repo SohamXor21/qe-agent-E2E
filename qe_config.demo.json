@@ -1,0 +1,8 @@
+{
+  "_help": "Offline demo: mock provider + fake test runner. No AI, no Jira, no Maven needed.",
+  "provider": "mock",
+  "framework_repo": "samples/demo-framework",
+  "test_command": "{python} ../fake_test_runner.py --issue {issue}",
+  "qa_url_allowlist": ["localhost", "127.0.0.1"],
+  "git": { "enabled": false }
+}

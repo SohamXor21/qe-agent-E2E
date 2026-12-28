@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+artifacts/
+reports/
+.pytest_cache/
+samples/demo-framework/target/

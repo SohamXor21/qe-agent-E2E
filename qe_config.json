@@ -1,0 +1,29 @@
+{
+  "_help": "Paths are relative to this file. Run: python -m qe_agent doctor after editing.",
+  "provider": "kiro",
+  "framework_repo": "../qe-demo-project",
+  "framework_dirs": {
+    "features": "src/test/resources/features",
+    "steps": "src/test/java/steps",
+    "pages": "src/test/java/pages"
+  },
+  "test_command": "mvn -q test -Dcucumber.filter.tags=@{issue}",
+  "test_reports_glob": "target/surefire-reports/TEST-*.xml",
+  "qa_url_allowlist": ["localhost", "127.0.0.1"],
+  "max_heal_attempts": 2,
+  "router": { "light_max": 8, "standard_max": 20 },
+  "_models_help": "Fill with model IDs from /model in each CLI (cheap -> strong). null = CLI default. Then run: python -m qe_agent sync-agents",
+  "models": {
+    "kiro":    { "light": null, "standard": null, "heavy": null },
+    "copilot": { "light": null, "standard": null, "heavy": null }
+  },
+  "kiro": { "command": "kiro-cli", "extra_args": [] },
+  "copilot": {
+    "command": "copilot",
+    "extra_args": ["--add-dir", "{framework_repo}"],
+    "allow_tools": ["write", "atlassian", "playwright"],
+    "deny_tools": ["shell(git:*)", "shell(gh:*)", "shell(rm:*)", "shell(del:*)", "shell(Remove-Item:*)", "shell(mvn:*)"]
+  },
+  "git": { "enabled": true, "base_branch": "main", "branch_prefix": "qe/", "remote": "origin", "create_pr": true },
+  "framework_index": { "use_ai": false }
+}
