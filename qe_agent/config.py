@@ -6,10 +6,12 @@ import re
 from pathlib import Path
 
 
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # Jira issue key (DEMO-1) or Zephyr Scale test case key (BUTSAM-T285000)
 ISSUE_RE = re.compile(r"^[A-Z][A-Z0-9_]*-T?\d+$")
 ZEPHYR_RE = re.compile(r"^[A-Z][A-Z0-9_]*-T\d+$")
+
 
 
 DEFAULTS = {
@@ -24,6 +26,9 @@ DEFAULTS = {
     "test_reports_glob": "target/surefire-reports/TEST-*.xml",
     "qa_base_url_env": "QA_BASE_URL",
     "qa_url_allowlist": ["localhost", "127.0.0.1"],
+    # Name of the Zephyr MCP server in Kiro/Copilot mcp.json. Override in qe_config.local.json
+    # if your server has another name; set to "" to disable Zephyr tools.
+    "zephyr_mcp_server": "zephyr",
     "max_heal_attempts": 2,
     "stage_timeout_sec": 1800,
     "test_timeout_sec": 3600,
@@ -44,7 +49,7 @@ DEFAULTS = {
     "copilot": {
         "command": "copilot",
         "extra_args": ["--add-dir", "{framework_repo}"],
-        "allow_tools": ["write", "atlassian", "playwright"],
+        "allow_tools": ["write", "atlassian", "zephyr", "playwright"],
         "deny_tools": ["shell(git:*)", "shell(gh:*)", "shell(rm:*)", "shell(del:*)",
                        "shell(Remove-Item:*)", "shell(mvn:*)"],
     },
@@ -52,6 +57,7 @@ DEFAULTS = {
             "remote": "origin", "create_pr": True},
     "framework_index": {"use_ai": False},
 }
+
 
 
 
@@ -68,6 +74,7 @@ def _merge(base, override):
 
 
 
+
 class Config:
     def __init__(self, data, path):
         self.data = data
@@ -75,12 +82,15 @@ class Config:
         self.root = self.path.parent
 
 
+
     def __getitem__(self, key):
         return self.data[key]
 
 
+
     def get(self, key, default=None):
         return self.data.get(key, default)
+
 
 
     @property
@@ -89,8 +99,10 @@ class Config:
         return (p if p.is_absolute() else self.root / p).resolve()
 
 
+
     def fdir(self, name):
         return (self.framework_repo / self.data["framework_dirs"][name]).resolve()
+
 
 
     def artifacts(self, issue=None):
@@ -98,16 +110,20 @@ class Config:
         return base / issue if issue else base
 
 
+
     def reports(self, issue):
         return self.root / "reports" / issue
+
 
 
     def qa_base_url(self):
         return os.environ.get(self.data["qa_base_url_env"], "").strip()
 
 
+
     def model(self, provider, tier):
         return (self.data.get("models", {}).get(provider) or {}).get(tier)
+
 
 
 
@@ -120,12 +136,14 @@ def load_config(path=None):
 
 
 
+
 def check_issue(key):
     key = (key or "").strip().upper()
     if not ISSUE_RE.match(key):
         raise ValueError(f"'{key}' is not a valid Jira issue key or Zephyr test case key "
                          f"(expected e.g. DEMO-1 or BUTSAM-T285000)")
     return key
+
 
 
 

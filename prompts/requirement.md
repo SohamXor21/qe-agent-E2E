@@ -21,7 +21,9 @@ ISSUE, ARTIFACTS_DIR, OUTPUT_FILE, QA_BASE_URL.
 2b. Zephyr test case: it is NOT a Jira issue - never call getJiraIssue or other Jira issue tools with
     this key. Read the test case in this order:
     - If `ARTIFACTS_DIR/zephyr_testcase.json` exists, read it (it was fetched before you started).
-    - Otherwise, use the Zephyr MCP tools, if available, to read test case ISSUE and its test steps.
+    - Otherwise, use the `{{ZEPHYR_SERVER}}` MCP tools (read-only) to get the test case ISSUE
+      (name, objective, precondition, labels, links) and ALL of its test steps
+      (description, test data, expected result).
     - If neither works, follow the "cannot be read" rule below.
     From the test case, use: name and objective → summary and description; precondition →
     the first `Given` steps; each test step (description, test data, expected result) → ordered
@@ -45,6 +47,9 @@ ISSUE, ARTIFACTS_DIR, OUTPUT_FILE, QA_BASE_URL.
 
 6. List the application pages involved with short names, e.g. "Login", "Products".
 
+7. Zephyr check: before writing OUTPUT_FILE for a `-T` key, confirm that every Zephyr test step appears,
+   in order, in `test_scenarios`. If the steps cannot be read, use the "cannot be read" rule.
+
 
 ## Output
 Write OUTPUT_FILE (UTF-8, valid JSON, no comments) with exactly this shape:
@@ -62,7 +67,19 @@ Write OUTPUT_FILE (UTF-8, valid JSON, no comments) with exactly this shape:
   "complexity_hint": "low|medium|high",
   "open_questions": ["..."]
 }
+```
+- `key` is always ISSUE exactly as given (e.g. `BUTSAM-T285000`, including the `T`).
+- For a Zephyr test case, start `description` with `Source: Zephyr test case ISSUE.` and, if present,
+  mention the linked Jira key(s).
+
+
+## Rules
+- Write only OUTPUT_FILE. Do not call any Jira or Zephyr write/update/transition/create/delete tool.
+- Never copy passwords, tokens or personal data from Jira or Zephyr into the output. If a test step contains
+  a password, keep the step but replace the value with a placeholder such as `"<password>"`, and add an
+  open question asking where the test should get the credential.
+- If the issue or test case cannot be read, write OUTPUT_FILE with "key" set, "test_scenarios": [] and the
+  reason in "open_questions", then reply FAILED.
+- Final reply: one line, `DONE` or `FAILED: <reason>`.
 
 <!-- zephyr-support -->
-## Zephyr tools
-Before writing OUTPUT_FILE for a `-T` key, check that every Zephyr test step appears, in order, in test_scenarios. If the steps cannot be read, reply FAILED with the reason.
