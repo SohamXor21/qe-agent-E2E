@@ -40,3 +40,18 @@ Write OUTPUT_FILE as valid JSON listing every file you created or changed, relat
 - Only create or edit files inside FEATURES_DIR, STEPS_DIR and PAGES_DIR. Anything else is rejected.
 - Do not run git, gh or mvn. Python runs the tests.
 - Final reply: `DONE` or `FAILED: <reason>`.
+
+
+<!-- zephyr-support -->
+## Zephyr Scale test case keys
+The key (ISSUE / KEY) is either a Jira issue key such as `DEMO-1` or a Zephyr Scale test case key such
+as `BUTSAM-T285000`. Treat both exactly the same way:
+- The source of truth is `requirements.json` in ARTIFACTS_DIR (written by the requirement agent). Use it.
+  Never call Jira issue tools (for example getJiraIssue) with a `-T` key - it is not a Jira issue.
+- Use the key exactly as given, including the `T`, everywhere: tags, artifact and report paths, summaries.
+- Tag every generated scenario with BOTH `@KEY` and `@TestCaseKey=KEY`
+  (for example `@BUTSAM-T285000 @TestCaseKey=BUTSAM-T285000`), so `-Dcucumber.filter.tags=@KEY` selects it
+  and Zephyr Scale can link the results to the test case.
+- Name files with the same convention you use for Jira keys, keeping the `T`: feature `butsam-t285000.feature`,
+  Java classes `ButsamT285000Steps` (letters and digits only, PascalCase).
+- Follow the Zephyr test steps in order; do not add steps that are not in requirements.json.

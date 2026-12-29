@@ -42,3 +42,13 @@ Use `"changes": []` when you made no change.
 
 ## Rules
 - Do not run git, gh or mvn. Final reply: `DONE` or `FAILED: <reason>`.
+
+
+<!-- zephyr-support -->
+## Zephyr Scale test case keys
+The key (ISSUE / KEY) is either a Jira issue key such as `DEMO-1` or a Zephyr Scale test case key such
+as `BUTSAM-T285000`. Treat both exactly the same way:
+- The source of truth is `requirements.json` in ARTIFACTS_DIR (written by the requirement agent). Use it.
+  Never call Jira issue tools (for example getJiraIssue) with a `-T` key - it is not a Jira issue.
+- Use the key exactly as given, including the `T`, everywhere: tags, artifact and report paths, summaries.
+- A failure caused by a Zephyr step that no longer matches the application is a `requirement` / `app-bug` case - report it, do not rewrite the expected result.

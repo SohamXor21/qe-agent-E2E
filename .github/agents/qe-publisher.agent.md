@@ -19,3 +19,13 @@ Write OUTPUT_FILE as valid JSON:
 ```
 If posting fails, write `"comment_posted": false` and the error message.
 Final reply: `DONE` or `FAILED: <reason>`.
+
+
+<!-- zephyr-support -->
+## Zephyr Scale test case keys
+The key (ISSUE / KEY) is either a Jira issue key such as `DEMO-1` or a Zephyr Scale test case key such
+as `BUTSAM-T285000`. Treat both exactly the same way:
+- The source of truth is `requirements.json` in ARTIFACTS_DIR (written by the requirement agent). Use it.
+  Never call Jira issue tools (for example getJiraIssue) with a `-T` key - it is not a Jira issue.
+- Use the key exactly as given, including the `T`, everywhere: tags, artifact and report paths, summaries.
+- For a `-T` key do NOT comment on the key itself. If requirements.json names a linked Jira issue, comment there; otherwise skip the Jira comment and say why.

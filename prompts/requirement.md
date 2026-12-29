@@ -62,3 +62,7 @@ Write OUTPUT_FILE (UTF-8, valid JSON, no comments) with exactly this shape:
   "complexity_hint": "low|medium|high",
   "open_questions": ["..."]
 }
+
+<!-- zephyr-support -->
+## Zephyr tools
+Before writing OUTPUT_FILE for a `-T` key, check that every Zephyr test step appears, in order, in test_scenarios. If the steps cannot be read, reply FAILED with the reason.
