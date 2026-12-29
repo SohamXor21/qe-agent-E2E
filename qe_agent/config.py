@@ -5,8 +5,12 @@ import os
 import re
 from pathlib import Path
 
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-ISSUE_RE = re.compile(r"^[A-Z][A-Z0-9_]*-\d+$")
+# Jira issue key (DEMO-1) or Zephyr Scale test case key (BUTSAM-T285000)
+ISSUE_RE = re.compile(r"^[A-Z][A-Z0-9_]*-T?\d+$")
+ZEPHYR_RE = re.compile(r"^[A-Z][A-Z0-9_]*-T\d+$")
+
 
 DEFAULTS = {
     "provider": "kiro",
@@ -50,6 +54,7 @@ DEFAULTS = {
 }
 
 
+
 def _merge(base, override):
     out = copy.deepcopy(base)
     for key, value in override.items():
@@ -62,38 +67,48 @@ def _merge(base, override):
     return out
 
 
+
 class Config:
     def __init__(self, data, path):
         self.data = data
         self.path = Path(path).resolve()
         self.root = self.path.parent
 
+
     def __getitem__(self, key):
         return self.data[key]
 
+
     def get(self, key, default=None):
         return self.data.get(key, default)
+
 
     @property
     def framework_repo(self):
         p = Path(self.data["framework_repo"])
         return (p if p.is_absolute() else self.root / p).resolve()
 
+
     def fdir(self, name):
         return (self.framework_repo / self.data["framework_dirs"][name]).resolve()
+
 
     def artifacts(self, issue=None):
         base = self.root / "artifacts"
         return base / issue if issue else base
 
+
     def reports(self, issue):
         return self.root / "reports" / issue
+
 
     def qa_base_url(self):
         return os.environ.get(self.data["qa_base_url_env"], "").strip()
 
+
     def model(self, provider, tier):
         return (self.data.get("models", {}).get(provider) or {}).get(tier)
+
 
 
 def load_config(path=None):
@@ -104,8 +119,16 @@ def load_config(path=None):
     return Config(data, p)
 
 
+
 def check_issue(key):
     key = (key or "").strip().upper()
     if not ISSUE_RE.match(key):
-        raise ValueError(f"'{key}' is not a valid Jira issue key (expected e.g. DEMO-1)")
+        raise ValueError(f"'{key}' is not a valid Jira issue key or Zephyr test case key "
+                         f"(expected e.g. DEMO-1 or BUTSAM-T285000)")
     return key
+
+
+
+def is_zephyr_key(key):
+    """True for Zephyr Scale test case keys such as BUTSAM-T285000."""
+    return bool(ZEPHYR_RE.match((key or "").strip().upper()))
