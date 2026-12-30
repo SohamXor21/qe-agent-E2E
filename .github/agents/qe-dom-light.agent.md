@@ -1,6 +1,6 @@
 ---
 name: qe-dom-light
-description: "Finds stable Playwright locators for the pages a Jira issue touches. (light tier)"
+description: "Finds stable Playwright locators for the pages a Jira issue or Zephyr test case touches. (light tier)"
 ---
 
 # Role: DOM / Locator Agent

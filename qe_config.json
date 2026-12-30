@@ -21,7 +21,7 @@
   "copilot": {
     "command": "copilot",
     "extra_args": ["--add-dir", "{framework_repo}"],
-    "allow_tools": ["write", "atlassian", "playwright"],
+    "allow_tools": ["write", "atlassian", "zephyr","playwright"],
     "deny_tools": ["shell(git:*)", "shell(gh:*)", "shell(rm:*)", "shell(del:*)", "shell(Remove-Item:*)", "shell(mvn:*)"]
   },
   "git": { "enabled": true, "base_branch": "main", "branch_prefix": "qe/", "remote": "origin", "create_pr": true },

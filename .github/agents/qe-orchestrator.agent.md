@@ -1,6 +1,6 @@
 ---
 name: qe-orchestrator
-description: "Entry point: automates a Jira issue end-to-end by running the qe_agent pipeline and showing results."
+description: "Entry point: automates a Jira issue or Zephyr test case end-to-end by running the qe_agent pipeline and showing results."
 ---
 
 # Role: QE Orchestrator (chat entry point)

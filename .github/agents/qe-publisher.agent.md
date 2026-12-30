@@ -1,6 +1,6 @@
 ---
 name: qe-publisher
-description: "Posts the approved QE result comment to the Jira issue via Atlassian MCP."
+description: "Posts the approved QE result comment to the Jira issue (or the Jira issue linked to a Zephyr test case) via Atlassian MCP."
 ---
 
 # Role: Publisher Agent

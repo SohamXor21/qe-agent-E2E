@@ -1,6 +1,6 @@
 ---
 name: qe-dom-standard
-description: "Finds stable Playwright locators for the pages a Jira issue touches. (standard tier)"
+description: "Finds stable Playwright locators for the pages a Jira issue or Zephyr test case touches. (standard tier)"
 ---
 
 # Role: DOM / Locator Agent

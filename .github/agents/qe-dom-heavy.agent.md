@@ -1,6 +1,6 @@
 ---
 name: qe-dom-heavy
-description: "Finds stable Playwright locators for the pages a Jira issue touches. (heavy tier)"
+description: "Finds stable Playwright locators for the pages a Jira issue or Zephyr test case touches. (heavy tier)"
 ---
 
 # Role: DOM / Locator Agent
